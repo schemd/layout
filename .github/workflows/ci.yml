@@ -158,9 +158,6 @@ jobs:
           path: ${{ runner.temp }}/npm-package
 
       - name: Publish to npm
-        # Optional only for the initial release, before npm has a package settings page.
-        env:
-          NODE_AUTH_TOKEN: ${{ github.ref == 'refs/tags/v0.1.0' && secrets.NPM_BOOTSTRAP_TOKEN || '' }}
         shell: bash
         run: |
           packages=("$RUNNER_TEMP"/npm-package/*.tgz)
