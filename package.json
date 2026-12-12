@@ -1,0 +1,57 @@
+{
+  "name": "@schemd/layout",
+  "version": "0.1.0",
+  "description": "Deterministic, label-aware auto-layout pass for schemd schematics.",
+  "homepage": "https://schemd.johnowolabiidogun.dev",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/schemd/layout.git"
+  },
+  "author": {
+    "name": "John Owolabi Idogun",
+    "url": "https://www.johnowolabiidogun.dev"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.build.json",
+    "check": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "prepack": "bun run build"
+  },
+  "peerDependencies": {
+    "@schemd/core": "^1.6.0"
+  },
+  "devDependencies": {
+    "@schemd/core": "1.6.1",
+    "@vitest/coverage-v8": "^5.1.0",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.0"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "keywords": [
+    "schemd",
+    "layout",
+    "auto-layout",
+    "schematic",
+    "ai",
+    "svg"
+  ],
+  "license": "MIT",
+  "packageManager": "bun@1.4.5"
+}
