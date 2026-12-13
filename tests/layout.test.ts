@@ -1,6 +1,10 @@
-import { describe, expect, it } from 'vitest';
-import { buildNetlist, compileSchematic } from '@schemd/core';
+import { diagnoseSchematicStructured } from '@schemd/core/diagnostics';
+import { describe, expect, it, vi } from 'vitest';
+import { buildNetlist, compileSchematic, parseSchematic } from '@schemd/core';
 import { layoutSchematic } from '../src/index.js';
+
+vi.mock('@schemd/core', { spy: true });
+vi.mock('@schemd/core/diagnostics', { spy: true });
 
 describe('@schemd/layout', () => {
 	it('lays out a coordinate-free RC filter with shunt capacitor down and ground rail below', () => {
@@ -186,5 +190,51 @@ describe('@schemd/layout', () => {
 
 		// Non-declaration line inside scratch parser is gracefully passed to diagnostics.
 		expect(layoutSchematic('not a valid line').ok).toBe(false);
+	});
+
+	it('charges the source limit to input and output, excluding temporary coordinates', () => {
+		const run = (sourceCharacters: number, source = 'resistor:R1 #blue') =>
+			layoutSchematic(source, { origin: { x: 0, y: 0 }, fence: { title: 'T', limits: { sourceCharacters } } });
+		expect(run(29)).toMatchObject({ ok: true, source: 'resistor:R1 at (50, 40) #blue' });
+		expect(run(28)).toMatchObject({ ok: false, diagnostics: [{ message: expect.stringContaining('28 character') }] });
+		expect(run(29, '                    resistor:R1 #blue')).toMatchObject({ ok: false, placements: [] });
+		expect(layoutSchematic('resistor:R1 #blue\nresistor:R2 #blue', {
+			fence: { title: 'T', limits: { components: 1, sourceCharacters: 60 } }
+		})).toMatchObject({ ok: false, diagnostics: [{ message: expect.stringContaining('component') }] });
+	});
+
+	it('forwards fence.standard across scratch parsing, layout measurement, and audit', () => {
+		const source = [
+			'and:G1 "AND" #blue',
+			'resistor:R1 "10 k\\Omega" #amber',
+			'G1.out -> R1.in #blue [ortho]'
+		].join('\n');
+
+		const fence = { bounds: { width: 1000, height: 800 }, title: 'IEC Sheet', labels: 'both', standard: 'iec' } as const;
+		vi.clearAllMocks();
+		const res = layoutSchematic(source, { fence });
+		const scratchFence = { ...fence, bounds: 'auto' };
+		expect(diagnoseSchematicStructured).toHaveBeenCalledWith(expect.stringContaining('at (100, 100)'), scratchFence);
+		expect(parseSchematic).toHaveBeenCalledWith(expect.stringContaining('at (100, 100)'), scratchFence);
+		expect(res).toMatchObject({ ok: true, fence });
+		expect(res.ok).toBe(true);
+		if (res.ok) {
+			expect(res.fence.standard).toBe('iec');
+			const compiled = compileSchematic(res.source, res.fence);
+			expect(compiled.svg).toContain('<svg');
+
+			// On @schemd/core >= 1.7.0, parseSchematic propagates fence.standard to resistors and gates.
+			const probe = parseSchematic(
+				'resistor:R1 at (100, 100) #amber',
+				{ bounds: 'auto', title: 'Probe', standard: 'iec' } as Parameters<typeof parseSchematic>[1]
+			);
+			if ((probe.components[0] as { standard?: string }).standard === 'iec') {
+				expect(compiled.svg).toContain('width="52" height="20"');
+				const invalid = layoutSchematic(source, {
+					fence: { bounds: 'auto', title: 'Bad Std', standard: 'bogus' as 'iec' }
+				});
+				expect(invalid.ok).toBe(false);
+			}
+		}
 	});
 });

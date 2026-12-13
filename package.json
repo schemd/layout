@@ -1,6 +1,6 @@
 {
   "name": "@schemd/layout",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Deterministic, label-aware auto-layout pass for schemd schematics.",
   "homepage": "https://schemd.johnowolabiidogun.dev",
   "repository": {

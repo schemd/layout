@@ -14,6 +14,7 @@
  */
 import {
 	componentRectangle,
+	MAX_SCHEMATIC_SOURCE_CHARACTERS,
 	parseSchematic,
 	type SchematicComponent,
 	type SchematicDiagnostic,
@@ -34,8 +35,8 @@ import { patchSchematicSource, type SchematicSourceEdit } from '@schemd/core/for
 
 /** Configuration knobs for {@link layoutSchematic}. */
 export interface LayoutSchematicOptions {
-	/** Fence metadata used for validation and label mode. Defaults to `{ bounds: 'auto', title: 'Schematic' }`. */
-	readonly fence?: SchematicFence;
+	/** Fence metadata used for validation, label mode, and drafting standard. Defaults to `{ bounds: 'auto', title: 'Schematic' }`. */
+	readonly fence?: SchematicFence & { readonly standard?: 'ieee' | 'iec' };
 	/** Starting origin in viewBox units. Default: `{ x: 100, y: 120 }`. */
 	readonly origin?: { readonly x: number; readonly y: number };
 	/** Clear horizontal gap between measured column extents. Default: `80`. */
@@ -81,7 +82,7 @@ export type LayoutSchematicResult =
 	| {
 			readonly ok: true;
 			readonly source: string;
-			readonly fence: SchematicFence;
+			readonly fence: SchematicFence & { readonly standard?: 'ieee' | 'iec' };
 			readonly placements: readonly LayoutPlacement[];
 			readonly relaxationStep: number;
 			readonly labelAdjustments: readonly { readonly id: string; readonly labelPos: Exclude<SchematicLabelPosition, 'auto'> }[];
@@ -498,8 +499,17 @@ export function layoutSchematic(source: string, options: LayoutSchematicOptions 
 	const resolveLabels = options.resolveLabels ?? true;
 	const relaxScales = options.relaxScales ?? DEFAULT_RELAX;
 
-	const scratch = scratchPlaceForParse(source);
-	const parseFence: SchematicFence = { bounds: 'auto', title: fence.title, ...(fence.labels === undefined ? {} : { labels: fence.labels }) };
+	// Reject oversized input before rewriting it. Only the scratch pass may use
+	// extra space for generated coordinates. The final audit uses the original fence.
+	const budget = fence.limits?.sourceCharacters ?? MAX_SCHEMATIC_SOURCE_CHARACTERS;
+	const scratch = source.length > budget ? source : scratchPlaceForParse(source);
+	const parseFence: SchematicFence = {
+		...fence,
+		bounds: 'auto',
+		...(source.length <= budget && scratch.length > budget
+			? { limits: { ...fence.limits, sourceCharacters: scratch.length } }
+			: {})
+	};
 	const preDiags = diagnoseSchematicStructured(scratch, parseFence);
 	const nonCrowd = preDiags.filter((d) => !CROWDED_SUBCODES.has(d.subcode));
 	if (nonCrowd.length > 0) {

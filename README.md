@@ -4,6 +4,8 @@ Zero-dependency, deterministic, label-aware auto-layout pass for `schemd`.
 
 Turns coordinate-free (or existing) `schemd` DSL into readable, routable explicit `at (x, y)` declarations while preserving comments, labels, colors, subcircuit blocks, and options.
 
+Layout preserves `fence.standard`. Use `@schemd/core` 1.7.0 or later for IEC measurement and rendering. The source character limit applies to the input and final drawing. Temporary placement coordinates have a separate bounded allowance.
+
 ## Usage
 
 ```ts
@@ -41,7 +43,7 @@ if (result.ok) {
 Use Node.js 24 or newer and Bun 1.4.5. Run `bun ci`, `bun run check`, `bun run build`,
 `bun run test:coverage` and `node scripts/check-package.mjs` to verify a checkout.
 
-Push a tag matching the manifest (for example, `v0.1.0`) on a commit from `main`
+Push a tag matching the manifest (for example, `v0.1.1`) on a commit from `main`
 with a corresponding changelog section. GitHub Actions tests the installed package
 on Linux, macOS and Windows with Node.js 24 and 26. After verification, `ci.yml`
 publishes the verified tarball via npm trusted publishing and creates a GitHub release.
