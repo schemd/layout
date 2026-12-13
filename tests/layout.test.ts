@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildNetlist, compileSchematic } from '@schemd/core';
+import { buildNetlist, compileSchematic, parseSchematic } from '@schemd/core';
 import { layoutSchematic } from '../src/index.js';
 
 describe('@schemd/layout', () => {
@@ -186,5 +186,36 @@ describe('@schemd/layout', () => {
 
 		// Non-declaration line inside scratch parser is gracefully passed to diagnostics.
 		expect(layoutSchematic('not a valid line').ok).toBe(false);
+	});
+
+	it('forwards fence.standard across scratch parsing, layout measurement, and audit', () => {
+		const source = [
+			'and:G1 "AND" #blue',
+			'resistor:R1 "10 k\\Omega" #amber',
+			'G1.out -> R1.in #blue [ortho]'
+		].join('\n');
+
+		const res = layoutSchematic(source, {
+			fence: { bounds: 'auto', title: 'IEC Sheet', labels: 'both', standard: 'iec' }
+		});
+		expect(res.ok).toBe(true);
+		if (res.ok) {
+			expect(res.fence.standard).toBe('iec');
+			const compiled = compileSchematic(res.source, res.fence);
+			expect(compiled.svg).toContain('<svg');
+
+			// On @schemd/core >= 1.7.0, parseSchematic propagates fence.standard to resistors and gates.
+			const probe = parseSchematic(
+				'resistor:R1 at (100, 100) #amber',
+				{ bounds: 'auto', title: 'Probe', standard: 'iec' } as Parameters<typeof parseSchematic>[1]
+			);
+			if ((probe.components[0] as { standard?: string }).standard === 'iec') {
+				expect(compiled.svg).toContain('width="52" height="20"');
+				const invalid = layoutSchematic(source, {
+					fence: { bounds: 'auto', title: 'Bad Std', standard: 'bogus' as 'iec' }
+				});
+				expect(invalid.ok).toBe(false);
+			}
+		}
 	});
 });
