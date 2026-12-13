@@ -21,7 +21,7 @@ try {
   const [packed] = JSON.parse(npm(['pack', '--ignore-scripts', '--json', '--pack-destination', scratch], root));
   writeFileSync(join(scratch, 'package.json'), JSON.stringify({ private: true, type: 'module' }));
   npm(['install', '--ignore-scripts', '--no-audit', '--no-fund', '--package-lock=false',
-    join(scratch, packed.filename)], scratch);
+    join(scratch, packed.filename), ...process.argv.slice(2)], scratch);
 
   const specifiers = Object.keys(manifest.exports).map((subpath) =>
     subpath === '.' ? manifest.name : manifest.name + subpath.slice(1));
@@ -31,7 +31,12 @@ try {
 
   let smoke = `import assert from 'node:assert/strict';\n${imports}\n`;
   smoke += `const result = entry0.layoutSchematic('resistor:R1 "1 k" #amber');
-  assert.ok(result.ok && result.source.includes("at ("));`;
+  assert.ok(result.ok && result.source.includes("at ("));
+  const fit = entry0.layoutSchematic('resistor:R1 #blue', {
+    origin: { x: 0, y: 0 }, fence: { title: 'Test', limits: { sourceCharacters: 29 } }
+  });
+  assert.equal(fit.ok, true);
+  assert.equal(fit.source.length, 29);`;
   writeFileSync(join(scratch, 'consumer.mjs'), smoke);
   execFileSync(process.execPath, [join(scratch, 'consumer.mjs')], { cwd: scratch, stdio: 'inherit' });
   execFileSync('bun', [join(scratch, 'consumer.mjs')], { cwd: scratch, stdio: 'inherit' });

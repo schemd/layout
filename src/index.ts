@@ -14,6 +14,7 @@
  */
 import {
 	componentRectangle,
+	MAX_SCHEMATIC_SOURCE_CHARACTERS,
 	parseSchematic,
 	type SchematicComponent,
 	type SchematicDiagnostic,
@@ -498,8 +499,17 @@ export function layoutSchematic(source: string, options: LayoutSchematicOptions 
 	const resolveLabels = options.resolveLabels ?? true;
 	const relaxScales = options.relaxScales ?? DEFAULT_RELAX;
 
-	const scratch = scratchPlaceForParse(source);
-	const parseFence: SchematicFence & { readonly standard?: 'ieee' | 'iec' } = { ...fence, bounds: 'auto' };
+	// Reject oversized input before rewriting it. Only the scratch pass may use
+	// extra space for generated coordinates. The final audit uses the original fence.
+	const budget = fence.limits?.sourceCharacters ?? MAX_SCHEMATIC_SOURCE_CHARACTERS;
+	const scratch = source.length > budget ? source : scratchPlaceForParse(source);
+	const parseFence: SchematicFence = {
+		...fence,
+		bounds: 'auto',
+		...(source.length <= budget && scratch.length > budget
+			? { limits: { ...fence.limits, sourceCharacters: scratch.length } }
+			: {})
+	};
 	const preDiags = diagnoseSchematicStructured(scratch, parseFence);
 	const nonCrowd = preDiags.filter((d) => !CROWDED_SUBCODES.has(d.subcode));
 	if (nonCrowd.length > 0) {
