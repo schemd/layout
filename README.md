@@ -45,8 +45,9 @@ Use Node.js 24 or newer and Bun 1.4.5. Run `bun ci`, `bun run check`, `bun run b
 
 Push a tag matching the manifest (for example, `v0.1.1`) on a commit from `main`
 with a corresponding changelog section. GitHub Actions tests the installed package
-on Linux, macOS and Windows with Node.js 24 and 26. After verification, `ci.yml`
-publishes the verified tarball via npm trusted publishing and creates a GitHub release.
+on Linux x64, Linux ARM64, Intel macOS and Windows x64 with Node.js 24 and 26.
+All eight combinations must pass before `Verify` can succeed. After verification,
+`ci.yml` publishes the tarball via npm trusted publishing and creates a GitHub release.
 
 Configure [npm trusted publishing](https://docs.npmjs.com/trusted-publishers/)
 for GitHub Actions with organization `schemd`, repository `layout` and workflow
