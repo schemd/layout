@@ -1,8 +1,8 @@
 {
   "name": "@schemd/layout",
   "version": "0.1.1",
-  "description": "Deterministic, label-aware auto-layout pass for schemd schematics.",
-  "homepage": "https://schemd.johnowolabiidogun.dev",
+  "description": "Automatic component placement and label-aware layout for schemd circuit diagrams.",
+  "homepage": "https://schemd.johnowolabiidogun.dev/packages/layout",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/schemd/layout.git"
@@ -46,10 +46,10 @@
   },
   "keywords": [
     "schemd",
-    "layout",
     "auto-layout",
+    "circuit-diagram",
+    "component-placement",
     "schematic",
-    "ai",
     "svg"
   ],
   "license": "MIT",
