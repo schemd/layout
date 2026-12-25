@@ -42,7 +42,7 @@ if (result.ok) {
 
 ## Development and releases
 
-Use Node.js 24 or newer and Bun 1.4.5. Run `bun ci`, `bun run check`, `bun run build`,
+Use Node.js 24 or newer and Bun 1.5.0. Run `bun ci`, `bun run check`, `bun run build`,
 `bun run test:coverage` and `node scripts/check-package.mjs` to verify a checkout.
 
 Push a tag matching the manifest (for example, `v0.1.1`) on a commit from `main`
