@@ -1,6 +1,10 @@
 # Changelog
 
-## [0.1.1] - Unreleased
+## [Unreleased]
+
+Test against the newest core 1.x in CI as well as the locked 1.6.1.
+
+## [0.1.1] - 2026-12-13
 
 Forward the drafting standard to scratch diagnostics and component measurement. Keep temporary placement coordinates out of the caller’s source budget while checking both the input and the final layout.
 
