@@ -29,9 +29,9 @@ jobs:
         node: [24, 26]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version: 1.4.5
+          bun-version: 1.5.0
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ matrix.node }}
@@ -40,15 +40,43 @@ jobs:
       - name: Check the installed tarball in Node, Bun, and TypeScript
         run: node scripts/check-package.mjs
 
+  # bun.lock pins core 1.6.1. Users install the newest 1.x, so test that too.
+  newest-core:
+    name: Newest core 1.x
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.5.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: bun ci
+      # Given a range, Bun keeps the locked version. Ask for the exact newest one and check it.
+      - name: Install the newest core 1.x
+        shell: bash
+        run: |
+          newest="$(npm view '@schemd/core@^1' version --json |
+            node -p '[JSON.parse(fs.readFileSync(0, "utf8"))].flat().sort((a, b) => a.localeCompare(b, "en", { numeric: true })).at(-1)')"
+          bun add --no-save "@schemd/core@$newest"
+          installed="$(node -p 'require("./node_modules/@schemd/core/package.json").version')"
+          echo "Testing @schemd/core $installed" | tee -a "$GITHUB_STEP_SUMMARY"
+          [[ "$installed" == "$newest" ]]
+      - run: bun run check
+      - run: bun run build
+      - run: bun run test
+
   verify:
-    needs: consumer
+    needs: [consumer, newest-core]
     if: ${{ always() }}
     name: Verify
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - name: Require every package consumer to pass
-        if: needs.consumer.result != 'success'
+      - name: Require every package consumer and the newest core to pass
+        if: needs.consumer.result != 'success' || needs.newest-core.result != 'success'
         run: exit 1
 
       - name: Checkout repository
@@ -57,9 +85,9 @@ jobs:
           fetch-depth: 0
 
       - name: Setup Bun
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version: 1.4.5
+          bun-version: 1.5.0
 
       - name: Setup supported Node.js runtime
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -172,7 +200,7 @@ jobs:
           npm publish "${packages[0]}" --access public --tag "$npm_tag" --ignore-scripts
 
       - name: Publish the GitHub release
-        uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64 # v3.0.3
+        uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3.1.1
         with:
           name: ${{ github.ref_name }}
           body_path: ${{ runner.temp }}/release-notes.md
